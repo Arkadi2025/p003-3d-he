@@ -179,9 +179,9 @@ function kiosk(x0,z0){
 }
 kiosk(0.5,2.6);kiosk(2.5,2.6);
 
-const caseG=new THREE.Group();scene.add(caseG);caseG.position.z=1.2;
+const caseG=new THREE.Group();caseG.position.z=1.2;
 // Variant B: glass topping display case on a steel base, two soft-serve machines
-const groupB=new THREE.Group();scene.add(caseG);
+const groupB=new THREE.Group();scene.add(groupB);groupB.add(caseG);
 box(2.4,0.9,0.6,steel,0.5,0,2.6,caseG);
 box(2.44,0.03,0.64,steel,0.48,0.9,2.58,caseG);
 box(2.4,0.3,0.6,glass,0.5,0.93,2.6,caseG);
