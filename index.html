@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>P003 ICE Machine: מודל תלת־ממדי של החנות 28 מ״ר</title>
+<style>
+html,body{margin:0;height:100%;font-family:Heebo,Arial,sans-serif;background:#F3F1EC;overflow:hidden;direction:rtl}
+#ui{position:absolute;top:16px;right:16px;display:flex;gap:8px;flex-wrap:wrap;z-index:2}
+button{border:1px solid #14213D;background:#fff;color:#14213D;padding:10px 16px;font-size:15px;border-radius:6px;cursor:pointer;font-family:inherit}
+button.on{background:#14213D;color:#FBFBF8}
+#info{position:absolute;bottom:16px;right:16px;font-size:14px;color:#4A5568;z-index:2;max-width:70%}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<div id="ui">
+<button id="bA" class="on">אפשרות א׳: מכונות אוטומטיות</button>
+<button id="bB" class="on">אפשרות ב׳: קלאסי</button>
+<button id="top">מבט מלמעלה</button>
+<button id="side">מבט כללי</button>
+<button id="inside">מבט מהכניסה</button>
+</div>
+<div id="info">חנות 28 מ״ר, החדר 4.5 × 6.2 מ׳. המידות משוערות, הפריסה המדויקת אחרי מדידה. סובבו בעכבר, גלגלת מעבר לזום.</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.05;
+document.body.appendChild(renderer.domElement);
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color('#F3F1EC');
+const pmrem=new THREE.PMREMGenerator(renderer);
+scene.environment=pmrem.fromScene(new RoomEnvironment(),0.04).texture;
+
+const camera=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,0.1,100);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;
+const TARGET=new THREE.Vector3(2.25,0.9,3.1);
+controls.target.copy(TARGET);
+camera.position.set(9.5,6.5,12.5);
+controls.update();
+
+scene.add(new THREE.HemisphereLight('#ffffff','#b8b0a0',0.9));
+const sun=new THREE.DirectionalLight('#fff4e0',2.0);
+sun.position.set(6,10,8);
+sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+const sc=sun.shadow.camera;sc.left=-7;sc.right=7;sc.top=8;sc.bottom=-6;sc.far=40;
+sun.shadow.bias=-0.0008;
+scene.add(sun);
+const warm=new THREE.PointLight('#ffd9a0',4,5);
+warm.position.set(2.25,2.4,3.1);
+scene.add(warm);
+
+const cv=document.createElement('canvas');cv.width=cv.height=256;
+const g=cv.getContext('2d');g.fillStyle='#e2dacb';g.fillRect(0,0,256,256);
+g.strokeStyle='#bfb5a2';g.lineWidth=5;g.strokeRect(0,0,256,256);
+const ftex=new THREE.CanvasTexture(cv);ftex.colorSpace=THREE.SRGBColorSpace;
+ftex.wrapS=ftex.wrapT=THREE.RepeatWrapping;ftex.repeat.set(7.5,10.33);
+
+const mat=(c,r=0.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const steel=mat('#c8ced6',0.22,1.0);
+const dark=mat('#23272f',0.55);
+const white=mat('#f4f7fb',0.45);
+const cream=mat('#efe6d2',0.8);
+const creamDark=mat('#e0d4b8',0.8);
+const brown=mat('#8a5a33',0.7);
+const tile=mat('#9fa6ad',0.4,0.2);
+const wall=mat('#ece8df',0.9);
+const accent=mat('#B85C12',0.6);
+const armM=mat('#ffffff',0.35,0.15);
+const glass=new THREE.MeshStandardMaterial({color:'#dfeef5',transparent:true,opacity:0.2,roughness:0.05});
+const emis=(c,i=0.9)=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:i});
+const cols=['#B85C12','#14213D','#D9A441','#8FBC8F','#E8A0BF','#7FB3D5','#F2E6C9'];
+
+function box(w,h,d,m,x,y,z,p=scene){
+  const me=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+  me.position.set(x+w/2,y+h/2,z+d/2);
+  me.castShadow=true;me.receiveShadow=true;p.add(me);return me;
+}
+function cyl(rt,rb,h,m,x,y,z,ax='y',p=scene){
+  const me=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,28),m);
+  if(ax==='x')me.rotation.z=Math.PI/2;
+  if(ax==='z')me.rotation.x=Math.PI/2;
+  me.position.set(x,y,z);me.castShadow=true;p.add(me);return me;
+}
+function ball(r,m,x,y,z,p=scene){
+  const me=new THREE.Mesh(new THREE.SphereGeometry(r,24,16),m);
+  me.position.set(x,y,z);me.castShadow=true;p.add(me);return me;
+}
+
+// Floor and walls
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(4.5,6.2),new THREE.MeshStandardMaterial({map:ftex,roughness:0.9}));
+floor.rotation.x=-Math.PI/2;floor.position.set(2.25,0,3.1);floor.receiveShadow=true;scene.add(floor);
+box(4.5,2.8,0.15,wall,0,0,-0.15);
+box(0.15,2.8,6.2,wall,-0.15,0,0);
+box(0.15,0.9,0.15,accent,-0.15,0,-0.15);
+
+// Cubby wall above the kitchen
+for(let r=0;r<2;r++) for(let c=0;c<10;c++){
+  const x=0.2+c*0.43, y=1.95+r*0.42;
+  box(0.38,0.36,0.06,(c+r)%3===0?creamDark:cream,x,y,0,scene);
+  if((c*7+r*3)%5<2) box(0.2,0.2,0.1,brown,x+0.09,y+0.08,0.06,scene);
+}
+// Splashback tile behind the counter
+box(3.9,0.42,0.03,tile,0.2,1.0,0.0);
+
+// Kitchen (back zone, z 0..1.5): stainless table with sink, 3-door refrigerated table, shelves
+const kitchen=new THREE.Group();scene.add(kitchen);
+// Stainless worktable with sink (x 0.2..1.9)
+box(1.7,0.9,0.6,steel,0.2,0,0.2,kitchen);
+box(1.74,0.04,0.64,steel,0.18,0.9,0.18,kitchen);
+box(0.5,0.03,0.4,dark,0.8,0.92,0.3,kitchen);
+cyl(0.018,0.018,0.32,steel,1.05,0.92,0.1,'y',kitchen);
+cyl(0.018,0.018,0.2,steel,1.05,1.08,0.2,'z',kitchen);
+// Three-door refrigerated table (x 2.1..4.1)
+box(2.0,0.9,0.7,steel,2.1,0,0.15,kitchen);
+box(2.04,0.04,0.74,steel,2.08,0.9,0.12,kitchen);
+[2.14,2.8,3.46].forEach(x=>{
+  box(0.6,0.8,0.02,steel,x,0.05,0.85,kitchen);
+  box(0.02,0.3,0.03,dark,x+0.5,0.4,0.88,kitchen);
+});
+// Shelves above the kitchen
+box(3.9,0.03,0.3,steel,0.2,1.45,0.0,kitchen);
+[0.4,0.75,1.1,1.45,1.8,2.15].forEach((x,i)=>cyl(0.04,0.04,0.25,mat(i%2?'#2e5e3e':'#e9e4d6',0.4),x+0.2,1.5+0.125,0.12,'y',kitchen));
+box(4.5,1.0,0.08,wall,0,0,1.55);
+box(4.5,0.04,0.1,steel,0,1.0,1.52);
+
+// Storefront: glass wall with dark frame, door in the centre
+box(0.06,2.8,0.06,dark,-0.03,0,6.17);
+box(0.06,2.8,0.06,dark,4.47,0,6.17);
+box(4.5,0.06,0.06,dark,0,2.74,6.17);
+box(0.04,2.1,0.05,dark,1.8,0,6.17);
+box(0.04,2.1,0.05,dark,2.7,0,6.17);
+box(0.9,0.04,0.05,dark,1.8,2.06,6.17);
+const frontGlass=new THREE.Mesh(new THREE.PlaneGeometry(4.5,2.74),glass);
+frontGlass.position.set(2.25,1.37,6.2);scene.add(frontGlass);
+// Pendant strip light over the shop
+box(2.4,0.04,0.05,emis('#ffffff',2.2),1.0,2.4,3.1);
+[1.4,2.4,3.4].forEach(x=>cyl(0.008,0.008,0.36,dark,x,2.62,3.12,'y'));
+
+// Variant A: robot kiosks
+const groupA=new THREE.Group();scene.add(groupA);
+function kiosk(x0,z0){
+  const g=new THREE.Group();groupA.add(g);
+  box(1.0,0.12,1.17,dark,x0,0,z0,g);
+  box(1.0,1.83,1.17,white,x0,0.12,z0,g);
+  box(1.02,0.12,1.19,white,x0-0.01,1.95,z0-0.01,g);
+  box(0.92,0.2,0.03,emis('#4fb3e8',1.2),x0+0.04,1.99,z0+1.16,g);
+  box(0.9,1.05,0.02,glass,x0+0.05,0.82,z0+1.17,g);
+  box(0.9,0.03,0.03,dark,x0+0.05,0.82,z0+1.18,g);
+  box(0.9,0.03,0.03,dark,x0+0.05,1.85,z0+1.18,g);
+  box(0.24,0.42,0.02,emis('#9fdcff',1.0),x0+0.68,1.25,z0+1.18,g);
+  box(0.42,0.1,0.04,dark,x0+0.29,0.84,z0+1.16,g);
+  const cx=x0+0.38;
+  cyl(0.08,0.08,0.1,armM,cx,0.9,z0+0.62,'y',g);
+  cyl(0.045,0.045,0.36,armM,cx,1.08,z0+0.62,'y',g);
+  ball(0.05,dark,cx,1.27,z0+0.62,g);
+  cyl(0.04,0.04,0.36,armM,cx,1.27,z0+0.8,'z',g);
+  ball(0.05,dark,cx,1.27,z0+0.98,g);
+  cyl(0.04,0.04,0.26,armM,cx,1.12,z0+1.0,'y',g);
+  cyl(0.02,0.02,0.1,steel,cx,0.98,z0+1.0,'y',g);
+  cyl(0.045,0.035,0.07,mat('#ffffff',0.5),cx,0.94,z0+1.0,'y',g);
+  ball(0.04,mat('#fff7fb',0.4),cx,0.99,z0+1.0,g);
+  ball(0.025,mat('#ff8fb1',0.4),cx+0.01,1.01,z0+1.0,g);
+}
+kiosk(0.5,2.6);kiosk(2.5,2.6);
+
+// Variant B: glass topping display case on a steel base, two soft-serve machines
+const groupB=new THREE.Group();scene.add(groupB);
+box(2.4,0.9,0.6,steel,0.5,0,2.6,groupB);
+box(2.44,0.03,0.64,steel,0.48,0.9,2.58,groupB);
+box(2.4,0.3,0.6,glass,0.5,0.93,2.6,groupB);
+box(2.4,0.03,0.03,dark,0.5,1.23,2.6,groupB);
+box(2.4,0.03,0.03,dark,0.5,1.23,3.17,groupB);
+for(let r=0;r<2;r++) for(let c=0;c<4;c++){
+  box(0.5,0.03,0.24,mat('#eeeeee',0.6),0.6+c*0.56,0.94,2.7+r*0.26,groupB);
+  cyl(0.07,0.07,0.04,mat(cols[(r*4+c)%cols.length],0.45),0.85+c*0.56,0.99,2.82+r*0.26,'y',groupB);
+}
+function softServe(x,z){
+  const g=new THREE.Group();groupB.add(g);
+  box(0.52,1.0,0.64,steel,x,0,z,g);
+  box(0.52,0.32,0.66,steel,x,1.0,z,g);
+  cyl(0.11,0.11,0.26,mat('#e7ecf2',0.3,0.6),x+0.14,1.45,z+0.32,'y',g);
+  cyl(0.11,0.11,0.26,mat('#e7ecf2',0.3,0.6),x+0.38,1.45,z+0.32,'y',g);
+  box(0.52,0.04,0.66,dark,x,1.32,z,g);
+  box(0.46,0.28,0.02,dark,x+0.03,0.6,z+0.64,g);
+  box(0.36,0.12,0.02,emis('#9fdcff',1.0),x+0.08,0.7,z+0.66,g);
+  [0.15,0.26,0.37].forEach(d=>cyl(0.022,0.022,0.12,steel,x+d,0.52,z+0.72,'z',g));
+  box(0.44,0.04,0.2,dark,x+0.04,0.3,z+0.6,g);
+}
+softServe(1.1,1.8);softServe(2.2,1.8);
+
+// Common: two mochi display freezers, lying (glass top, tilted lid), right wall
+[4.0,5.1].forEach(z=>{
+  const g=new THREE.Group();scene.add(g);
+  box(0.75,0.7,1.0,white,3.65,0,z,g);
+  box(0.7,0.02,0.9,dark,3.67,0.7,z+0.05,g);
+  const lid=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.02,1.04),glass);
+  lid.position.set(4.0,0.82,z+0.5);lid.rotation.z=0.12;g.add(lid);
+  [[3.8,0.55,z+0.25],[4.1,0.55,z+0.25],[3.8,0.55,z+0.7],[4.1,0.55,z+0.7]].forEach((p,i)=>
+    cyl(0.1,0.1,0.12,mat(cols[i+2],0.5),p[0],p[1],p[2],'y',g));
+});
+
+const mat2=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.6),mat('#7a5a3a',0.9));
+mat2.rotation.x=-Math.PI/2;mat2.position.set(2.25,0.005,6.0);mat2.receiveShadow=true;scene.add(mat2);
+
+function setVis(){
+  groupA.visible=document.getElementById('bA').classList.contains('on');
+  groupB.visible=document.getElementById('bB').classList.contains('on');
+}
+document.getElementById('bA').onclick=e=>{e.target.classList.toggle('on');setVis();};
+document.getElementById('bB').onclick=e=>{e.target.classList.toggle('on');setVis();};
+document.getElementById('top').onclick=()=>{camera.position.set(2.25,13,3.3);controls.target.set(2.25,0,3.1);controls.update();};
+document.getElementById('side').onclick=()=>{camera.position.set(9.5,6.5,12.5);controls.target.copy(TARGET);controls.update();};
+document.getElementById('inside').onclick=()=>{camera.position.set(2.25,1.5,6.0);controls.target.set(2.25,1.2,0.5);controls.update();};
+setVis();
+
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera);});
+</script>
+</body></html>
