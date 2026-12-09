@@ -179,16 +179,17 @@ function kiosk(x0,z0){
 }
 kiosk(0.5,2.6);kiosk(2.5,2.6);
 
+const caseG=new THREE.Group();scene.add(caseG);caseG.position.z=1.2;
 // Variant B: glass topping display case on a steel base, two soft-serve machines
-const groupB=new THREE.Group();scene.add(groupB);
-box(2.4,0.9,0.6,steel,0.5,0,2.6,groupB);
-box(2.44,0.03,0.64,steel,0.48,0.9,2.58,groupB);
-box(2.4,0.3,0.6,glass,0.5,0.93,2.6,groupB);
-box(2.4,0.03,0.03,dark,0.5,1.23,2.6,groupB);
-box(2.4,0.03,0.03,dark,0.5,1.23,3.17,groupB);
+const groupB=new THREE.Group();scene.add(caseG);
+box(2.4,0.9,0.6,steel,0.5,0,2.6,caseG);
+box(2.44,0.03,0.64,steel,0.48,0.9,2.58,caseG);
+box(2.4,0.3,0.6,glass,0.5,0.93,2.6,caseG);
+box(2.4,0.03,0.03,dark,0.5,1.23,2.6,caseG);
+box(2.4,0.03,0.03,dark,0.5,1.23,3.17,caseG);
 for(let r=0;r<2;r++) for(let c=0;c<4;c++){
-  box(0.5,0.03,0.24,mat('#eeeeee',0.6),0.6+c*0.56,0.94,2.7+r*0.26,groupB);
-  cyl(0.07,0.07,0.04,mat(cols[(r*4+c)%cols.length],0.45),0.85+c*0.56,0.99,2.82+r*0.26,'y',groupB);
+  box(0.5,0.03,0.24,mat('#eeeeee',0.6),0.6+c*0.56,0.94,2.7+r*0.26,caseG);
+  cyl(0.07,0.07,0.04,mat(cols[(r*4+c)%cols.length],0.45),0.85+c*0.56,0.99,2.82+r*0.26,'y',caseG);
 }
 function softServe(x,z){
   const g=new THREE.Group();groupB.add(g);
@@ -199,7 +200,8 @@ function softServe(x,z){
   box(0.52,0.04,0.66,dark,x,1.32,z,g);
   box(0.46,0.28,0.02,dark,x+0.03,0.6,z+0.64,g);
   box(0.36,0.12,0.02,emis('#9fdcff',1.0),x+0.08,0.7,z+0.66,g);
-  [0.15,0.26,0.37].forEach(d=>cyl(0.022,0.022,0.12,steel,x+d,0.52,z+0.72,'z',g));
+  const nozM=mat('#F2C14E',0.35,0.3);
+  [0.15,0.26,0.37].forEach(d=>cyl(0.04,0.04,0.2,nozM,x+d,0.52,z+0.74,'z',g));
   box(0.44,0.04,0.2,dark,x+0.04,0.3,z+0.6,g);
 }
 softServe(1.1,1.2);softServe(2.2,1.2);
